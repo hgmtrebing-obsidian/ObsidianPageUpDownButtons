@@ -1,6 +1,6 @@
 import { MarkdownView, Platform, Plugin } from "obsidian";
-import { attachButtons, detachButtons } from "./buttons";
-import { Direction, pageView } from "./pager";
+import { attachButtons, detachButtons, updateCounts } from "./buttons";
+import { Direction, pageView, pagesRemaining } from "./pager";
 import { DEFAULT_SETTINGS, EinkPageButtonsSettings, EinkPageButtonsSettingTab } from "./settings";
 
 export default class EinkPageButtonsPlugin extends Plugin {
@@ -16,6 +16,13 @@ export default class EinkPageButtonsPlugin extends Plugin {
 		// New panes, split panes and popout windows all fire layout-change.
 		this.app.workspace.onLayoutReady(() => this.syncButtons());
 		this.registerEvent(this.app.workspace.on("layout-change", () => this.syncButtons()));
+
+		// Page counts also change when the note's length or the window size changes, or
+		// a different file opens in the same pane. Scrolling is handled per bar.
+		const recount = () => this.updateAllCounts();
+		this.registerEvent(this.app.workspace.on("editor-change", recount));
+		this.registerEvent(this.app.workspace.on("resize", recount));
+		this.registerEvent(this.app.workspace.on("file-open", recount));
 	}
 
 	onunload(): void {
@@ -35,6 +42,11 @@ export default class EinkPageButtonsPlugin extends Plugin {
 		this.syncButtons();
 	}
 
+	/** Refresh the page counts on every view, e.g. after the overlap setting changes. */
+	updateAllCounts(): void {
+		this.forEachMarkdownView(updateCounts);
+	}
+
 	private syncButtons(): void {
 		if (!this.shouldShowButtons()) return;
 		this.forEachMarkdownView((view) =>
@@ -45,10 +57,15 @@ export default class EinkPageButtonsPlugin extends Plugin {
 					location: this.settings.location,
 					reserveSpace: this.settings.reserveSpace,
 					showDivider: this.settings.showDivider,
+					getCounts: this.settings.showPageCounts
+						? () => pagesRemaining(view, this.settings.overlapLines)
+						: null,
 				},
 				(dir) => this.page(dir, view),
 			),
 		);
+		// Layout changes (including switching between reading and editing) can change counts.
+		this.updateAllCounts();
 	}
 
 	private shouldShowButtons(): boolean {

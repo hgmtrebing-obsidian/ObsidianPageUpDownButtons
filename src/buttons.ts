@@ -1,5 +1,5 @@
 import { MarkdownView, setIcon } from "obsidian";
-import type { Direction } from "./pager";
+import type { Direction, PageCounts } from "./pager";
 
 export const BAR_CLASS = "eink-page-buttons";
 const HOST_CLASS = "eink-page-buttons-host";
@@ -44,6 +44,8 @@ export interface ButtonOptions {
 	reserveSpace: boolean;
 	/** Draw a line between the reserved strip and the note. Only applies with reserveSpace. */
 	showDivider: boolean;
+	/** When set, each button shows how many taps it takes to reach the start / end. */
+	getCounts: (() => PageCounts | null) | null;
 }
 
 const RESERVE_CLASSES = [
@@ -53,6 +55,20 @@ const RESERVE_CLASSES = [
 	"mod-reserve-bottom",
 	"mod-reserve-divider",
 ];
+
+interface BarState {
+	/** Schedule a page-count refresh (at most once per frame). */
+	update: () => void;
+	cleanup: () => void;
+}
+
+/** Keyed by the view's content element; lets main.ts refresh counts and detach cleanly. */
+const bars = new WeakMap<HTMLElement, BarState>();
+
+/** Refresh the page counts on this view's buttons, if it has any. */
+export function updateCounts(view: MarkdownView): void {
+	bars.get(view.contentEl)?.update();
+}
 
 /**
  * Adds a Page Up / Page Down bar to a Markdown view. Buttons on the left/right edges
@@ -80,20 +96,69 @@ export function attachButtons(view: MarkdownView, opts: ButtonOptions, onPage: (
 		attr: { "data-covers": coversFor(edge, align) },
 	});
 
-	makeButton(bar, "chevron-up", "Page up", () => onPage(-1));
-	makeButton(bar, "chevron-down", "Page down", () => onPage(1));
+	const withCounts = opts.getCounts !== null;
+	const up = makeButton(bar, "chevron-up", "Page up", withCounts, () => onPage(-1));
+	const down = makeButton(bar, "chevron-down", "Page down", withCounts, () => onPage(1));
+
+	const getCounts = opts.getCounts;
+	if (!getCounts) return;
+
+	const render = () => {
+		const counts = getCounts();
+		up.setCount(counts?.up ?? null);
+		down.setCount(counts?.down ?? null);
+	};
+
+	// Scroll events don't bubble, but a capturing listener on the host sees them from
+	// both the editor and the reading view. Throttle to one refresh per frame.
+	let frame = 0;
+	const update = () => {
+		if (frame) return;
+		frame = host.win.requestAnimationFrame(() => {
+			frame = 0;
+			render();
+		});
+	};
+	host.addEventListener("scroll", update, { capture: true, passive: true });
+	bars.set(host, {
+		update,
+		cleanup: () => {
+			host.removeEventListener("scroll", update, { capture: true });
+			if (frame) host.win.cancelAnimationFrame(frame);
+		},
+	});
+	update();
 }
 
 export function detachButtons(view: MarkdownView): void {
 	const host = view.contentEl;
+	bars.get(host)?.cleanup();
+	bars.delete(host);
 	host.querySelector(`:scope > .${BAR_CLASS}`)?.remove();
 	host.removeClasses([HOST_CLASS, ...RESERVE_CLASSES]);
 	host.style.removeProperty("--eink-page-button-size");
 }
 
-function makeButton(bar: HTMLElement, icon: string, label: string, action: () => void): void {
+interface PageButton {
+	/** Show a page count under the arrow, or clear it with null. */
+	setCount: (count: number | null) => void;
+}
+
+function makeButton(
+	bar: HTMLElement,
+	icon: string,
+	label: string,
+	withCount: boolean,
+	action: () => void,
+): PageButton {
 	const button = bar.createEl("button", { cls: "eink-page-button", attr: { "aria-label": label, type: "button" } });
 	setIcon(button, icon);
+
+	let countEl: HTMLElement | null = null;
+	if (withCount) {
+		button.addClass("mod-has-count");
+		countEl = button.createSpan({ cls: "eink-page-button-count" });
+	}
 
 	// Don't let the tap take focus from the editor: that would close the on-screen keyboard
 	// and lose the cursor. preventDefault on pointerdown/mousedown blocks the focus change
@@ -105,4 +170,14 @@ function makeButton(bar: HTMLElement, icon: string, label: string, action: () =>
 		e.preventDefault();
 		action();
 	});
+
+	return {
+		setCount: (count) => {
+			if (!countEl) return;
+			const text = count === null ? "" : String(count);
+			// Skip no-op writes: on e-ink every DOM change can trigger a partial refresh.
+			if (countEl.textContent !== text) countEl.setText(text);
+			button.setAttribute("aria-label", count === null ? label : `${label} (${count} left)`);
+		},
+	};
 }

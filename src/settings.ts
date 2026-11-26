@@ -12,6 +12,7 @@ export interface EinkPageButtonsSettings {
 	location: ButtonLocation;
 	reserveSpace: boolean;
 	showDivider: boolean;
+	showPageCounts: boolean;
 }
 
 export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
 	location: "bottom-middle",
 	reserveSpace: true,
 	showDivider: false,
+	showPageCounts: false,
 };
 
 export class EinkPageButtonsSettingTab extends PluginSettingTab {
@@ -94,6 +96,17 @@ export class EinkPageButtonsSettingTab extends PluginSettingTab {
 		}
 
 		new Setting(containerEl)
+			.setName("Show page counts")
+			.setDesc("Show how many taps it takes to reach the start and end of the note under each arrow. Approximate in very long notes.")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.showPageCounts).onChange(async (value) => {
+					this.plugin.settings.showPageCounts = value;
+					await this.plugin.saveSettings();
+					this.plugin.refreshButtons();
+				}),
+			);
+
+		new Setting(containerEl)
 			.setName("Button size")
 			.setDesc("Width and height of each button, in pixels.")
 			.addSlider((slider) =>
@@ -119,6 +132,7 @@ export class EinkPageButtonsSettingTab extends PluginSettingTab {
 					.onChange(async (value) => {
 						this.plugin.settings.overlapLines = value;
 						await this.plugin.saveSettings();
+						this.plugin.updateAllCounts();
 					}),
 			);
 

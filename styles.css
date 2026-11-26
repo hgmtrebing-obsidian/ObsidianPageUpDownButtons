@@ -120,3 +120,19 @@
 	height: 60%;
 	stroke-width: 3;
 }
+
+/* Page counts: arrow on top, number underneath, inside the same square button. */
+.eink-page-buttons > button.eink-page-button.mod-has-count {
+	flex-direction: column;
+	gap: 0;
+}
+.eink-page-buttons > button.eink-page-button.mod-has-count svg {
+	width: 45%;
+	height: 45%;
+}
+.eink-page-buttons > button.eink-page-button .eink-page-button-count {
+	font-size: calc(var(--eink-page-button-size) * 0.28);
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}

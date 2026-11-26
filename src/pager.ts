@@ -103,14 +103,57 @@ function pageEditor(view: MarkdownView, dir: Direction, opts: PageOptions): bool
 }
 
 function pagePreview(view: MarkdownView, dir: Direction, opts: PageOptions): boolean {
+	const target = previewScroller(view);
+	if (!target) return false;
+
+	const { scroller, lineHeight } = target;
+	const distance = pageDistance(scroller, coveredBy(view, scroller), lineHeight, opts.overlapLines);
+	jumpTo(scroller, clampScroll(scroller, scroller.scrollTop + dir * distance));
+	return true;
+}
+
+interface ScrollTarget {
+	scroller: HTMLElement;
+	lineHeight: number;
+}
+
+function previewScroller(view: MarkdownView): ScrollTarget | null {
 	const scroller = view.contentEl.querySelector<HTMLElement>(".markdown-preview-view");
-	if (!scroller) return false;
+	if (!scroller) return null;
 
 	const style = getComputedStyle(scroller);
 	let lineHeight = parseFloat(style.lineHeight);
 	if (isNaN(lineHeight)) lineHeight = (parseFloat(style.fontSize) || 16) * 1.5;
+	return { scroller, lineHeight };
+}
 
-	const distance = pageDistance(scroller, coveredBy(view, scroller), lineHeight, opts.overlapLines);
-	jumpTo(scroller, clampScroll(scroller, scroller.scrollTop + dir * distance));
-	return true;
+/** The element that scrolls in the view's current mode, and its line height. */
+function scrollTarget(view: MarkdownView): ScrollTarget | null {
+	if (view.getMode() === "source") {
+		const cm = getEditorView(view);
+		return cm ? { scroller: cm.scrollDOM, lineHeight: cm.defaultLineHeight } : null;
+	}
+	return previewScroller(view);
+}
+
+export interface PageCounts {
+	up: number;
+	down: number;
+}
+
+/**
+ * How many Page up / Page down taps it takes to reach the start / end, using the same
+ * page distance the buttons use. Approximate for long notes: Obsidian only renders
+ * what's near the screen and estimates the rest, so the total height can shift slightly.
+ */
+export function pagesRemaining(view: MarkdownView, overlapLines: number): PageCounts | null {
+	const target = scrollTarget(view);
+	if (!target) return null;
+
+	const { scroller, lineHeight } = target;
+	const distance = pageDistance(scroller, coveredBy(view, scroller), lineHeight, overlapLines);
+	const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+	// Subtract a pixel so sub-pixel scroll positions don't count as an extra page.
+	const pages = (px: number) => Math.ceil(Math.max(0, px - 1) / distance);
+	return { up: pages(scroller.scrollTop), down: pages(maxScroll - scroller.scrollTop) };
 }
