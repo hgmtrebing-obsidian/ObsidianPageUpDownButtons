@@ -11,6 +11,7 @@ export interface EinkPageButtonsSettings {
 	buttonSize: number;
 	location: ButtonLocation;
 	reserveSpace: boolean;
+	showDivider: boolean;
 }
 
 export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
 	buttonSize: 56,
 	location: "bottom-middle",
 	reserveSpace: true,
+	showDivider: false,
 };
 
 export class EinkPageButtonsSettingTab extends PluginSettingTab {
@@ -74,8 +76,22 @@ export class EinkPageButtonsSettingTab extends PluginSettingTab {
 					this.plugin.settings.reserveSpace = value;
 					await this.plugin.saveSettings();
 					this.plugin.refreshButtons();
+					this.display(); // show/hide the divider option
 				}),
 			);
+
+		if (this.plugin.settings.reserveSpace) {
+			new Setting(containerEl)
+				.setName("Show divider")
+				.setDesc("Draw a thin line between the button area and the note.")
+				.addToggle((toggle) =>
+					toggle.setValue(this.plugin.settings.showDivider).onChange(async (value) => {
+						this.plugin.settings.showDivider = value;
+						await this.plugin.saveSettings();
+						this.plugin.refreshButtons();
+					}),
+				);
+		}
 
 		new Setting(containerEl)
 			.setName("Button size")

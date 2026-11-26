@@ -44,6 +44,7 @@ export default class EinkPageButtonsPlugin extends Plugin {
 					sizePx: this.settings.buttonSize,
 					location: this.settings.location,
 					reserveSpace: this.settings.reserveSpace,
+					showDivider: this.settings.showDivider,
 				},
 				(dir) => this.page(dir, view),
 			),

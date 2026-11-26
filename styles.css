@@ -26,6 +26,35 @@
 .workspace-leaf-content .view-content.eink-page-buttons-host.mod-reserve-top    { padding-top: var(--eink-page-button-reserve); }
 .workspace-leaf-content .view-content.eink-page-buttons-host.mod-reserve-bottom { padding-bottom: var(--eink-page-button-reserve); }
 
+/*
+ * Optional divider between the button strip and the note. Drawn as an overlay so it
+ * doesn't affect layout; it sits on the strip side of the boundary.
+ */
+.eink-page-buttons-host.mod-reserve-divider::after {
+	--eink-page-divider-width: 2px;
+	content: "";
+	position: absolute;
+	z-index: 10;
+	pointer-events: none;
+	background-color: var(--text-normal);
+}
+.eink-page-buttons-host.mod-reserve-divider.mod-reserve-left::after,
+.eink-page-buttons-host.mod-reserve-divider.mod-reserve-right::after {
+	top: 0;
+	bottom: 0;
+	width: var(--eink-page-divider-width);
+}
+.eink-page-buttons-host.mod-reserve-divider.mod-reserve-top::after,
+.eink-page-buttons-host.mod-reserve-divider.mod-reserve-bottom::after {
+	left: 0;
+	right: 0;
+	height: var(--eink-page-divider-width);
+}
+.eink-page-buttons-host.mod-reserve-divider.mod-reserve-left::after   { left: calc(var(--eink-page-button-reserve) - var(--eink-page-divider-width)); }
+.eink-page-buttons-host.mod-reserve-divider.mod-reserve-right::after  { right: calc(var(--eink-page-button-reserve) - var(--eink-page-divider-width)); }
+.eink-page-buttons-host.mod-reserve-divider.mod-reserve-top::after    { top: calc(var(--eink-page-button-reserve) - var(--eink-page-divider-width)); }
+.eink-page-buttons-host.mod-reserve-divider.mod-reserve-bottom::after { bottom: calc(var(--eink-page-button-reserve) - var(--eink-page-divider-width)); }
+
 .eink-page-buttons {
 	position: absolute;
 	display: flex;

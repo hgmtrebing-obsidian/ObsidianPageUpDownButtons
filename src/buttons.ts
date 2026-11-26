@@ -42,9 +42,17 @@ export interface ButtonOptions {
 	location: ButtonLocation;
 	/** Shrink the note area so the buttons get their own strip instead of covering text. */
 	reserveSpace: boolean;
+	/** Draw a line between the reserved strip and the note. Only applies with reserveSpace. */
+	showDivider: boolean;
 }
 
-const RESERVE_CLASSES = ["mod-reserve-left", "mod-reserve-right", "mod-reserve-top", "mod-reserve-bottom"];
+const RESERVE_CLASSES = [
+	"mod-reserve-left",
+	"mod-reserve-right",
+	"mod-reserve-top",
+	"mod-reserve-bottom",
+	"mod-reserve-divider",
+];
 
 /**
  * Adds a Page Up / Page Down bar to a Markdown view. Buttons on the left/right edges
@@ -59,7 +67,10 @@ export function attachButtons(view: MarkdownView, opts: ButtonOptions, onPage: (
 	const [edge, align] = opts.location.split("-") as [Edge, Align];
 
 	host.addClass(HOST_CLASS);
-	if (opts.reserveSpace) host.addClass(`mod-reserve-${edge}`);
+	if (opts.reserveSpace) {
+		host.addClass(`mod-reserve-${edge}`);
+		if (opts.showDivider) host.addClass("mod-reserve-divider");
+	}
 	host.setCssProps({ "--eink-page-button-size": `${opts.sizePx}px` });
 
 	// With space reserved the bar never overlaps the scroller, so the pager's overlap
