@@ -2,8 +2,10 @@ import { MarkdownView } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { BAR_CLASS, Covers } from "./buttons";
 
+/** Paging direction: -1 for up (towards the start), 1 for down (towards the end). */
 export type Direction = 1 | -1;
 
+/** Settings that control how a page turn behaves. */
 export interface PageOptions {
 	/** Lines of the previous page kept visible after a jump, so you don't lose your place. */
 	overlapLines: number;
@@ -26,12 +28,19 @@ function getEditorView(view: MarkdownView): EditorView | null {
 	return (view.editor as unknown as { cm?: EditorView }).cm ?? null;
 }
 
+/** How many pixels of the scroller the button bar hides at each end. */
 interface Covered {
+	/** Pixels hidden at the top of the scroller. */
 	top: number;
+	/** Pixels hidden at the bottom of the scroller. */
 	bottom: number;
 }
 
-/** Pixels of the scroller hidden behind the button bar at its top and bottom ends. */
+/**
+ * Measures how much of the scroller is hidden behind the view's button bar. Comes out
+ * as zero when there is no bar, or when "Give buttons their own space" puts the bar
+ * outside the scroller.
+ */
 function coveredBy(view: MarkdownView, scroller: HTMLElement): Covered {
 	const bar = view.contentEl.querySelector<HTMLElement>(`:scope > .${BAR_CLASS}`);
 	const covers = bar?.dataset.covers as Covers | undefined;
@@ -53,15 +62,21 @@ function pageDistance(scroller: HTMLElement, covered: Covered, lineHeight: numbe
 	return Math.max(lineHeight, visible - overlapLines * lineHeight);
 }
 
+/** Limits a scroll position to the range the scroller can actually reach. */
 function clampScroll(scroller: HTMLElement, top: number): number {
 	return Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight));
 }
 
+/** Scrolls straight to a position with no animation, which would smear on e-ink. */
 function jumpTo(scroller: HTMLElement, top: number): void {
 	// "instant" overrides any CSS `scroll-behavior: smooth` a theme may set.
 	scroller.scrollTo({ top, behavior: "instant" as ScrollBehavior });
 }
 
+/**
+ * Pages a view in editing mode (source or Live Preview). Scrolls the CodeMirror editor
+ * and, if enabled, moves the cursor onto the new page so typing doesn't jump back.
+ */
 function pageEditor(view: MarkdownView, dir: Direction, opts: PageOptions): boolean {
 	const cm = getEditorView(view);
 	if (!cm) return false;
@@ -102,6 +117,7 @@ function pageEditor(view: MarkdownView, dir: Direction, opts: PageOptions): bool
 	return true;
 }
 
+/** Pages a view in reading mode. There's no cursor here, so it only scrolls. */
 function pagePreview(view: MarkdownView, dir: Direction, opts: PageOptions): boolean {
 	const target = previewScroller(view);
 	if (!target) return false;
@@ -112,11 +128,18 @@ function pagePreview(view: MarkdownView, dir: Direction, opts: PageOptions): boo
 	return true;
 }
 
+/** A view's scrolling element, plus the line height used to size overlaps. */
 interface ScrollTarget {
+	/** The element whose scrollTop moves when the note scrolls. */
 	scroller: HTMLElement;
+	/** Height of one line of text, in pixels. */
 	lineHeight: number;
 }
 
+/**
+ * Finds the reading-mode scroller and its line height, falling back to 1.5x the font
+ * size when the theme sets `line-height: normal`.
+ */
 function previewScroller(view: MarkdownView): ScrollTarget | null {
 	const scroller = view.contentEl.querySelector<HTMLElement>(".markdown-preview-view");
 	if (!scroller) return null;
@@ -136,8 +159,11 @@ function scrollTarget(view: MarkdownView): ScrollTarget | null {
 	return previewScroller(view);
 }
 
+/** Taps needed to reach each end of the note, as shown on the buttons. */
 export interface PageCounts {
+	/** Page up taps to reach the start. */
 	up: number;
+	/** Page down taps to reach the end. */
 	down: number;
 }
 

@@ -2,19 +2,30 @@ import { App, PluginSettingTab, Setting } from "obsidian";
 import type EinkPageButtonsPlugin from "./main";
 import { ButtonLocation, LOCATIONS } from "./buttons";
 
+/** Which platforms show the on-screen buttons. The commands work on all of them regardless. */
 export type ShowOn = "both" | "mobile" | "desktop" | "never";
 
+/** Everything the plugin saves to data.json. */
 export interface EinkPageButtonsSettings {
+	/** Lines of the previous page kept visible after a page turn. */
 	overlapLines: number;
+	/** In editing mode, move the cursor onto the new page after a page turn. */
 	moveCursor: boolean;
+	/** Which platforms show the buttons. */
 	showOn: ShowOn;
+	/** Width and height of each button, in pixels. */
 	buttonSize: number;
+	/** Where the buttons sit around the edge of the note. */
 	location: ButtonLocation;
+	/** Give the buttons their own strip instead of floating over the text. */
 	reserveSpace: boolean;
+	/** Draw a line between the button strip and the note (only with reserveSpace). */
 	showDivider: boolean;
+	/** Show how many taps it takes to reach each end of the note. */
 	showPageCounts: boolean;
 }
 
+/** Settings for a fresh install, and for any setting missing from older saved data. */
 export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
 	overlapLines: 2,
 	moveCursor: true,
@@ -26,11 +37,17 @@ export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
 	showPageCounts: false,
 };
 
+/**
+ * The plugin's page in Obsidian's settings. Each change is saved immediately and
+ * applied to open notes, so there's nothing to confirm or reload.
+ */
 export class EinkPageButtonsSettingTab extends PluginSettingTab {
+	/** @param plugin The plugin whose settings this tab edits. */
 	constructor(app: App, private plugin: EinkPageButtonsPlugin) {
 		super(app, plugin);
 	}
 
+	/** Builds the settings page; Obsidian calls it each time the tab opens. */
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
