@@ -1,14 +1,20 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type EinkPageButtonsPlugin from "./main";
 
+export type ShowOn = "both" | "mobile" | "desktop" | "never";
+
 export interface EinkPageButtonsSettings {
 	overlapLines: number;
 	moveCursor: boolean;
+	showOn: ShowOn;
+	buttonSize: number;
 }
 
 export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
 	overlapLines: 2,
 	moveCursor: true,
+	showOn: "both",
+	buttonSize: 56,
 };
 
 export class EinkPageButtonsSettingTab extends PluginSettingTab {
@@ -20,6 +26,43 @@ export class EinkPageButtonsSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
+		new Setting(containerEl).setName("Buttons").setHeading();
+
+		new Setting(containerEl)
+			.setName("Show buttons on")
+			.setDesc("The Page up / Page down commands work everywhere regardless of this setting.")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions({
+						both: "Mobile and desktop",
+						mobile: "Mobile only",
+						desktop: "Desktop only",
+						never: "Never (commands only)",
+					})
+					.setValue(this.plugin.settings.showOn)
+					.onChange(async (value) => {
+						this.plugin.settings.showOn = value as ShowOn;
+						await this.plugin.saveSettings();
+						this.plugin.refreshButtons();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Button size")
+			.setDesc("Width and height of each button, in pixels.")
+			.addSlider((slider) =>
+				slider
+					.setLimits(32, 120, 4)
+					.setValue(this.plugin.settings.buttonSize)
+					.onChange(async (value) => {
+						this.plugin.settings.buttonSize = value;
+						await this.plugin.saveSettings();
+						this.plugin.refreshButtons();
+					}),
+			);
+
+		new Setting(containerEl).setName("Paging").setHeading();
+
 		new Setting(containerEl)
 			.setName("Overlap lines")
 			.setDesc("Lines from the previous page that stay visible after a page turn, so you keep your place.")
@@ -27,7 +70,6 @@ export class EinkPageButtonsSettingTab extends PluginSettingTab {
 				slider
 					.setLimits(0, 6, 1)
 					.setValue(this.plugin.settings.overlapLines)
-					.setDynamicTooltip()
 					.onChange(async (value) => {
 						this.plugin.settings.overlapLines = value;
 						await this.plugin.saveSettings();

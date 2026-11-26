@@ -1,1 +1,56 @@
-/* E-Ink Page Buttons — button styles arrive in milestone 3. */
+/*
+ * E-Ink Page Buttons
+ * Designed for e-ink: solid colours, thick borders, no shadows, transparency,
+ * transitions or hover changes — anything that animates causes ghosting.
+ */
+
+.eink-page-buttons-host {
+	position: relative;
+}
+
+.eink-page-buttons {
+	--eink-page-button-size: 56px;
+	position: absolute;
+	bottom: 16px;
+	left: 0;
+	right: 0;
+	width: fit-content;
+	margin: 0 auto;
+	display: flex;
+	gap: 16px;
+	z-index: 10;
+	pointer-events: none; /* only the buttons themselves catch taps */
+}
+
+.eink-page-buttons > button.eink-page-button {
+	pointer-events: auto;
+	width: var(--eink-page-button-size);
+	height: var(--eink-page-button-size);
+	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+	border: 3px solid var(--text-normal);
+	border-radius: 10px;
+	box-shadow: none;
+	opacity: 1;
+	transition: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.eink-page-buttons > button.eink-page-button:hover,
+.eink-page-buttons > button.eink-page-button:focus,
+.eink-page-buttons > button.eink-page-button:active {
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+	box-shadow: none;
+}
+
+.eink-page-buttons > button.eink-page-button svg {
+	width: 60%;
+	height: 60%;
+	stroke-width: 3;
+}

@@ -1,4 +1,5 @@
-import { MarkdownView, Plugin } from "obsidian";
+import { MarkdownView, Platform, Plugin } from "obsidian";
+import { attachButtons, detachButtons } from "./buttons";
 import { Direction, pageView } from "./pager";
 import { DEFAULT_SETTINGS, EinkPageButtonsSettings, EinkPageButtonsSettingTab } from "./settings";
 
@@ -11,13 +12,53 @@ export default class EinkPageButtonsPlugin extends Plugin {
 
 		this.addPageCommand("page-up", "Page up", -1);
 		this.addPageCommand("page-down", "Page down", 1);
+
+		// New panes, split panes and popout windows all fire layout-change.
+		this.app.workspace.onLayoutReady(() => this.syncButtons());
+		this.registerEvent(this.app.workspace.on("layout-change", () => this.syncButtons()));
 	}
 
-	/** Pages the active Markdown view. Returns false if there isn't one. */
+	onunload(): void {
+		this.forEachMarkdownView(detachButtons);
+	}
+
+	/** Pages the given (or active) Markdown view. Returns false if there isn't one. */
 	page(dir: Direction, view?: MarkdownView | null): boolean {
 		const target = view ?? this.app.workspace.getActiveViewOfType(MarkdownView);
 		if (!target) return false;
 		return pageView(target, dir, this.settings);
+	}
+
+	/** Re-create every button bar, e.g. after a setting changes. */
+	refreshButtons(): void {
+		this.forEachMarkdownView(detachButtons);
+		this.syncButtons();
+	}
+
+	private syncButtons(): void {
+		if (!this.shouldShowButtons()) return;
+		this.forEachMarkdownView((view) =>
+			attachButtons(view, this.settings.buttonSize, (dir) => this.page(dir, view)),
+		);
+	}
+
+	private shouldShowButtons(): boolean {
+		switch (this.settings.showOn) {
+			case "both":
+				return true;
+			case "mobile":
+				return Platform.isMobile;
+			case "desktop":
+				return !Platform.isMobile;
+			case "never":
+				return false;
+		}
+	}
+
+	private forEachMarkdownView(fn: (view: MarkdownView) => void): void {
+		for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+			if (leaf.view instanceof MarkdownView) fn(leaf.view);
+		}
 	}
 
 	private addPageCommand(id: string, name: string, dir: Direction): void {

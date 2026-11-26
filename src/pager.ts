@@ -1,5 +1,6 @@
 import { MarkdownView } from "obsidian";
 import type { EditorView } from "@codemirror/view";
+import { BAR_CLASS } from "./buttons";
 
 export type Direction = 1 | -1;
 
@@ -25,8 +26,18 @@ function getEditorView(view: MarkdownView): EditorView | null {
 	return (view.editor as unknown as { cm?: EditorView }).cm ?? null;
 }
 
-function pageDistance(scroller: HTMLElement, lineHeight: number, overlapLines: number): number {
-	return Math.max(lineHeight, scroller.clientHeight - overlapLines * lineHeight);
+/**
+ * How far one page is: the visible height, minus whatever the button bar covers at the
+ * bottom (so lines hidden behind it aren't skipped), minus the overlap.
+ */
+function pageDistance(view: MarkdownView, scroller: HTMLElement, lineHeight: number, overlapLines: number): number {
+	let visible = scroller.clientHeight;
+	const bar = view.contentEl.querySelector<HTMLElement>(`:scope > .${BAR_CLASS}`);
+	if (bar) {
+		const covered = scroller.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+		visible -= Math.max(0, covered);
+	}
+	return Math.max(lineHeight, visible - overlapLines * lineHeight);
 }
 
 function clampScroll(scroller: HTMLElement, top: number): number {
@@ -45,7 +56,7 @@ function pageEditor(view: MarkdownView, dir: Direction, opts: PageOptions): bool
 	const scroller = cm.scrollDOM;
 	const lineHeight = cm.defaultLineHeight;
 	const before = scroller.scrollTop;
-	const target = clampScroll(scroller, before + dir * pageDistance(scroller, lineHeight, opts.overlapLines));
+	const target = clampScroll(scroller, before + dir * pageDistance(view, scroller, lineHeight, opts.overlapLines));
 
 	jumpTo(scroller, target);
 	if (!opts.moveCursor) return true;
@@ -81,6 +92,6 @@ function pagePreview(view: MarkdownView, dir: Direction, opts: PageOptions): boo
 	let lineHeight = parseFloat(style.lineHeight);
 	if (isNaN(lineHeight)) lineHeight = (parseFloat(style.fontSize) || 16) * 1.5;
 
-	jumpTo(scroller, clampScroll(scroller, scroller.scrollTop + dir * pageDistance(scroller, lineHeight, opts.overlapLines)));
+	jumpTo(scroller, clampScroll(scroller, scroller.scrollTop + dir * pageDistance(view, scroller, lineHeight, opts.overlapLines)));
 	return true;
 }
