@@ -91,8 +91,12 @@ function pageEditor(view: MarkdownView, dir: Direction, opts: PageOptions): bool
 			const contentRect = v.contentDOM.getBoundingClientRect();
 			return v.posAtCoords({ x: contentRect.left + 1, y: scrollerRect.top + covered.top + lineHeight }, false);
 		},
+		// The measure cycle counts as an update in progress, and CodeMirror throws if we
+		// dispatch inside it. Defer the cursor move until the cycle has finished.
 		write: (pos, v) => {
-			v.dispatch({ selection: { anchor: pos } });
+			queueMicrotask(() => {
+				if (pos <= v.state.doc.length) v.dispatch({ selection: { anchor: pos } });
+			});
 		},
 	});
 	return true;
