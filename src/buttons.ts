@@ -4,18 +4,62 @@ import type { Direction } from "./pager";
 export const BAR_CLASS = "eink-page-buttons";
 const HOST_CLASS = "eink-page-buttons-host";
 
+export type Edge = "left" | "right" | "top" | "bottom";
+export type Align = "start" | "middle" | "end";
+/** `<edge>-<position along that edge>`; start = top or left end of the edge. */
+export type ButtonLocation = `${Edge}-${Align}`;
+
+/** Clockwise around the screen, labelled "<position> <edge>". */
+export const LOCATIONS: Record<ButtonLocation, string> = {
+	"left-start": "Top left",
+	"left-middle": "Mid left",
+	"left-end": "Bottom left",
+	"bottom-start": "Left bottom",
+	"bottom-middle": "Mid bottom",
+	"bottom-end": "Right bottom",
+	"right-end": "Bottom right",
+	"right-middle": "Mid right",
+	"right-start": "Top right",
+	"top-end": "Right top",
+	"top-middle": "Mid top",
+	"top-start": "Left top",
+};
+
+/** Which end of the page the bar hides text at, so paging can allow for it. */
+export type Covers = "top" | "bottom" | "none";
+
+function coversFor(edge: Edge, align: Align): Covers {
+	if (edge === "top") return "top";
+	if (edge === "bottom") return "bottom";
+	// Vertical stacks on the side edges: only the corner ones sit over the first/last lines.
+	if (align === "start") return "top";
+	if (align === "end") return "bottom";
+	return "none";
+}
+
+export interface ButtonOptions {
+	sizePx: number;
+	location: ButtonLocation;
+}
+
 /**
- * Adds a bottom-centre Page Up / Page Down bar to a Markdown view.
+ * Adds a Page Up / Page Down bar to a Markdown view. Buttons on the left/right edges
+ * stack vertically; on the top/bottom edges they sit side by side.
  * The bar lives inside the view's content element, so split panes each get their own
  * and it sits above Obsidian's mobile navbar without extra positioning.
  */
-export function attachButtons(view: MarkdownView, sizePx: number, onPage: (dir: Direction) => void): void {
+export function attachButtons(view: MarkdownView, opts: ButtonOptions, onPage: (dir: Direction) => void): void {
 	const host = view.contentEl;
 	if (host.querySelector(`:scope > .${BAR_CLASS}`)) return;
 
+	const [edge, align] = opts.location.split("-") as [Edge, Align];
+
 	host.addClass(HOST_CLASS);
-	const bar = host.createDiv({ cls: BAR_CLASS });
-	bar.setCssProps({ "--eink-page-button-size": `${sizePx}px` });
+	const bar = host.createDiv({
+		cls: [BAR_CLASS, `mod-edge-${edge}`, `mod-align-${align}`],
+		attr: { "data-covers": coversFor(edge, align) },
+	});
+	bar.setCssProps({ "--eink-page-button-size": `${opts.sizePx}px` });
 
 	makeButton(bar, "chevron-up", "Page up", () => onPage(-1));
 	makeButton(bar, "chevron-down", "Page down", () => onPage(1));

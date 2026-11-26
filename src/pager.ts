@@ -1,6 +1,6 @@
 import { MarkdownView } from "obsidian";
 import type { EditorView } from "@codemirror/view";
-import { BAR_CLASS } from "./buttons";
+import { BAR_CLASS, Covers } from "./buttons";
 
 export type Direction = 1 | -1;
 
@@ -26,17 +26,30 @@ function getEditorView(view: MarkdownView): EditorView | null {
 	return (view.editor as unknown as { cm?: EditorView }).cm ?? null;
 }
 
-/**
- * How far one page is: the visible height, minus whatever the button bar covers at the
- * bottom (so lines hidden behind it aren't skipped), minus the overlap.
- */
-function pageDistance(view: MarkdownView, scroller: HTMLElement, lineHeight: number, overlapLines: number): number {
-	let visible = scroller.clientHeight;
+interface Covered {
+	top: number;
+	bottom: number;
+}
+
+/** Pixels of the scroller hidden behind the button bar at its top and bottom ends. */
+function coveredBy(view: MarkdownView, scroller: HTMLElement): Covered {
 	const bar = view.contentEl.querySelector<HTMLElement>(`:scope > .${BAR_CLASS}`);
-	if (bar) {
-		const covered = scroller.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
-		visible -= Math.max(0, covered);
-	}
+	const covers = bar?.dataset.covers as Covers | undefined;
+	if (!bar || !covers || covers === "none") return { top: 0, bottom: 0 };
+
+	const s = scroller.getBoundingClientRect();
+	const b = bar.getBoundingClientRect();
+	return covers === "top"
+		? { top: Math.max(0, b.bottom - s.top), bottom: 0 }
+		: { top: 0, bottom: Math.max(0, s.bottom - b.top) };
+}
+
+/**
+ * How far one page is: the visible height, minus whatever the button bar covers
+ * (so lines hidden behind it aren't skipped), minus the overlap.
+ */
+function pageDistance(scroller: HTMLElement, covered: Covered, lineHeight: number, overlapLines: number): number {
+	const visible = scroller.clientHeight - covered.top - covered.bottom;
 	return Math.max(lineHeight, visible - overlapLines * lineHeight);
 }
 
@@ -55,8 +68,9 @@ function pageEditor(view: MarkdownView, dir: Direction, opts: PageOptions): bool
 
 	const scroller = cm.scrollDOM;
 	const lineHeight = cm.defaultLineHeight;
+	const covered = coveredBy(view, scroller);
 	const before = scroller.scrollTop;
-	const target = clampScroll(scroller, before + dir * pageDistance(view, scroller, lineHeight, opts.overlapLines));
+	const target = clampScroll(scroller, before + dir * pageDistance(scroller, covered, lineHeight, opts.overlapLines));
 
 	jumpTo(scroller, target);
 	if (!opts.moveCursor) return true;
@@ -68,14 +82,14 @@ function pageEditor(view: MarkdownView, dir: Direction, opts: PageOptions): bool
 		return true;
 	}
 
-	// Place the cursor on the first visible line once CodeMirror has rendered the new
+	// Place the cursor on the first visible line (below a top-edge button bar) once CodeMirror has rendered the new
 	// viewport (it virtualizes, so the lines may not exist in the DOM yet).
 	cm.requestMeasure({
 		key: "eink-page-buttons-cursor",
 		read: (v) => {
 			const scrollerRect = v.scrollDOM.getBoundingClientRect();
 			const contentRect = v.contentDOM.getBoundingClientRect();
-			return v.posAtCoords({ x: contentRect.left + 1, y: scrollerRect.top + lineHeight }, false);
+			return v.posAtCoords({ x: contentRect.left + 1, y: scrollerRect.top + covered.top + lineHeight }, false);
 		},
 		write: (pos, v) => {
 			v.dispatch({ selection: { anchor: pos } });
@@ -92,6 +106,7 @@ function pagePreview(view: MarkdownView, dir: Direction, opts: PageOptions): boo
 	let lineHeight = parseFloat(style.lineHeight);
 	if (isNaN(lineHeight)) lineHeight = (parseFloat(style.fontSize) || 16) * 1.5;
 
-	jumpTo(scroller, clampScroll(scroller, scroller.scrollTop + dir * pageDistance(view, scroller, lineHeight, opts.overlapLines)));
+	const distance = pageDistance(scroller, coveredBy(view, scroller), lineHeight, opts.overlapLines);
+	jumpTo(scroller, clampScroll(scroller, scroller.scrollTop + dir * distance));
 	return true;
 }

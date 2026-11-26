@@ -10,16 +10,37 @@
 
 .eink-page-buttons {
 	--eink-page-button-size: 56px;
+	--eink-page-button-margin: 16px;
 	position: absolute;
-	bottom: 16px;
-	left: 0;
-	right: 0;
-	width: fit-content;
-	margin: 0 auto;
 	display: flex;
 	gap: 16px;
 	z-index: 10;
 	pointer-events: none; /* only the buttons themselves catch taps */
+}
+
+/* Edge: which side of the note the bar hugs. Side edges stack vertically. */
+.eink-page-buttons.mod-edge-left   { left: var(--eink-page-button-margin);   flex-direction: column; }
+.eink-page-buttons.mod-edge-right  { right: var(--eink-page-button-margin);  flex-direction: column; }
+.eink-page-buttons.mod-edge-top    { top: var(--eink-page-button-margin);    flex-direction: row; }
+.eink-page-buttons.mod-edge-bottom { bottom: var(--eink-page-button-margin); flex-direction: row; }
+
+/* Align: where along that edge. Midpoints are centred with auto margins (no transforms). */
+.eink-page-buttons.mod-edge-left.mod-align-start,  .eink-page-buttons.mod-edge-right.mod-align-start  { top: var(--eink-page-button-margin); }
+.eink-page-buttons.mod-edge-left.mod-align-end,    .eink-page-buttons.mod-edge-right.mod-align-end    { bottom: var(--eink-page-button-margin); }
+.eink-page-buttons.mod-edge-left.mod-align-middle, .eink-page-buttons.mod-edge-right.mod-align-middle {
+	top: 0;
+	bottom: 0;
+	height: fit-content;
+	margin: auto 0;
+}
+
+.eink-page-buttons.mod-edge-top.mod-align-start,  .eink-page-buttons.mod-edge-bottom.mod-align-start  { left: var(--eink-page-button-margin); }
+.eink-page-buttons.mod-edge-top.mod-align-end,    .eink-page-buttons.mod-edge-bottom.mod-align-end    { right: var(--eink-page-button-margin); }
+.eink-page-buttons.mod-edge-top.mod-align-middle, .eink-page-buttons.mod-edge-bottom.mod-align-middle {
+	left: 0;
+	right: 0;
+	width: fit-content;
+	margin: 0 auto;
 }
 
 .eink-page-buttons > button.eink-page-button {

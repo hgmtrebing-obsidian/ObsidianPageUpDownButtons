@@ -1,5 +1,6 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type EinkPageButtonsPlugin from "./main";
+import { ButtonLocation, LOCATIONS } from "./buttons";
 
 export type ShowOn = "both" | "mobile" | "desktop" | "never";
 
@@ -8,6 +9,7 @@ export interface EinkPageButtonsSettings {
 	moveCursor: boolean;
 	showOn: ShowOn;
 	buttonSize: number;
+	location: ButtonLocation;
 }
 
 export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
 	moveCursor: true,
 	showOn: "both",
 	buttonSize: 56,
+	location: "bottom-middle",
 };
 
 export class EinkPageButtonsSettingTab extends PluginSettingTab {
@@ -42,6 +45,20 @@ export class EinkPageButtonsSettingTab extends PluginSettingTab {
 					.setValue(this.plugin.settings.showOn)
 					.onChange(async (value) => {
 						this.plugin.settings.showOn = value as ShowOn;
+						await this.plugin.saveSettings();
+						this.plugin.refreshButtons();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Location")
+			.setDesc("Where the buttons sit. On the left and right edges they stack vertically; on the top and bottom edges they sit side by side.")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions(LOCATIONS)
+					.setValue(this.plugin.settings.location)
+					.onChange(async (value) => {
+						this.plugin.settings.location = value as ButtonLocation;
 						await this.plugin.saveSettings();
 						this.plugin.refreshButtons();
 					}),

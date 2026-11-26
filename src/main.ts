@@ -38,7 +38,11 @@ export default class EinkPageButtonsPlugin extends Plugin {
 	private syncButtons(): void {
 		if (!this.shouldShowButtons()) return;
 		this.forEachMarkdownView((view) =>
-			attachButtons(view, this.settings.buttonSize, (dir) => this.page(dir, view)),
+			attachButtons(
+				view,
+				{ sizePx: this.settings.buttonSize, location: this.settings.location },
+				(dir) => this.page(dir, view),
+			),
 		);
 	}
 
