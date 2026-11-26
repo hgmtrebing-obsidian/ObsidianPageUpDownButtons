@@ -40,7 +40,11 @@ function coversFor(edge: Edge, align: Align): Covers {
 export interface ButtonOptions {
 	sizePx: number;
 	location: ButtonLocation;
+	/** Shrink the note area so the buttons get their own strip instead of covering text. */
+	reserveSpace: boolean;
 }
+
+const RESERVE_CLASSES = ["mod-reserve-left", "mod-reserve-right", "mod-reserve-top", "mod-reserve-bottom"];
 
 /**
  * Adds a Page Up / Page Down bar to a Markdown view. Buttons on the left/right edges
@@ -55,19 +59,25 @@ export function attachButtons(view: MarkdownView, opts: ButtonOptions, onPage: (
 	const [edge, align] = opts.location.split("-") as [Edge, Align];
 
 	host.addClass(HOST_CLASS);
+	if (opts.reserveSpace) host.addClass(`mod-reserve-${edge}`);
+	host.setCssProps({ "--eink-page-button-size": `${opts.sizePx}px` });
+
+	// With space reserved the bar never overlaps the scroller, so the pager's overlap
+	// measurement comes out as zero on its own.
 	const bar = host.createDiv({
 		cls: [BAR_CLASS, `mod-edge-${edge}`, `mod-align-${align}`],
 		attr: { "data-covers": coversFor(edge, align) },
 	});
-	bar.setCssProps({ "--eink-page-button-size": `${opts.sizePx}px` });
 
 	makeButton(bar, "chevron-up", "Page up", () => onPage(-1));
 	makeButton(bar, "chevron-down", "Page down", () => onPage(1));
 }
 
 export function detachButtons(view: MarkdownView): void {
-	view.contentEl.querySelector(`:scope > .${BAR_CLASS}`)?.remove();
-	view.contentEl.removeClass(HOST_CLASS);
+	const host = view.contentEl;
+	host.querySelector(`:scope > .${BAR_CLASS}`)?.remove();
+	host.removeClasses([HOST_CLASS, ...RESERVE_CLASSES]);
+	host.style.removeProperty("--eink-page-button-size");
 }
 
 function makeButton(bar: HTMLElement, icon: string, label: string, action: () => void): void {

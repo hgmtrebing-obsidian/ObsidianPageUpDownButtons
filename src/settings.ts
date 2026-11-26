@@ -10,6 +10,7 @@ export interface EinkPageButtonsSettings {
 	showOn: ShowOn;
 	buttonSize: number;
 	location: ButtonLocation;
+	reserveSpace: boolean;
 }
 
 export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
@@ -18,6 +19,7 @@ export const DEFAULT_SETTINGS: EinkPageButtonsSettings = {
 	showOn: "both",
 	buttonSize: 56,
 	location: "bottom-middle",
+	reserveSpace: true,
 };
 
 export class EinkPageButtonsSettingTab extends PluginSettingTab {
@@ -62,6 +64,17 @@ export class EinkPageButtonsSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 						this.plugin.refreshButtons();
 					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Give buttons their own space")
+			.setDesc("Shrink the note so the buttons sit in their own row or column and never cover text. Turn off to float the buttons over the note instead.")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.reserveSpace).onChange(async (value) => {
+					this.plugin.settings.reserveSpace = value;
+					await this.plugin.saveSettings();
+					this.plugin.refreshButtons();
+				}),
 			);
 
 		new Setting(containerEl)

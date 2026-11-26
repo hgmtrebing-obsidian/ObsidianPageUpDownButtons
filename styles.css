@@ -5,12 +5,28 @@
  */
 
 .eink-page-buttons-host {
+	--eink-page-button-size: 56px; /* overridden per view from the Button size setting */
+	--eink-page-button-margin: 16px;
+	--eink-page-button-reserve: calc(var(--eink-page-button-size) + 2 * var(--eink-page-button-margin));
 	position: relative;
 }
 
+/*
+ * "Give buttons their own space": pad the note area on the buttons' edge so the editor /
+ * reading view shrinks and the buttons sit in their own strip instead of over the text.
+ * Obsidian sets `* { box-sizing: border-box }`, so the children's height: 100% stays inside it.
+ *
+ * Specificity: Obsidian resets this with
+ *   .workspace-leaf-content[data-type=markdown] .view-content { padding: 0 }   (0,3,0)
+ * so these selectors include the leaf + view-content classes to reach (0,4,0) and win
+ * without !important (which would also stomp on themes and snippets).
+ */
+.workspace-leaf-content .view-content.eink-page-buttons-host.mod-reserve-left   { padding-left: var(--eink-page-button-reserve); }
+.workspace-leaf-content .view-content.eink-page-buttons-host.mod-reserve-right  { padding-right: var(--eink-page-button-reserve); }
+.workspace-leaf-content .view-content.eink-page-buttons-host.mod-reserve-top    { padding-top: var(--eink-page-button-reserve); }
+.workspace-leaf-content .view-content.eink-page-buttons-host.mod-reserve-bottom { padding-bottom: var(--eink-page-button-reserve); }
+
 .eink-page-buttons {
-	--eink-page-button-size: 56px;
-	--eink-page-button-margin: 16px;
 	position: absolute;
 	display: flex;
 	gap: 16px;
